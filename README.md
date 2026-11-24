@@ -264,9 +264,11 @@ A clean clone holds everything these need. The QNX SDP, the model and the record
 
 ### On QNX 8.0
 
-QNX SDP 8.0 under the free QNX Everywhere licence, on Ubuntu 22.04 or 24.04 (WSL works), with QEMU. The toolchain is qcc
-(`gcc_ntox86_64`, GCC 12.2.0) with mkqnximage and secpolcompile. The model needs hardware acceleration to answer at usable
-speed; the measured runs used the Windows Hypervisor Platform.
+- **QNX version:** QNX SDP 8.0, free QNX Everywhere licence
+- **Target:** QNX 8.0 x86_64 guest in QEMU with hardware acceleration: the measured runs used the Windows Hypervisor
+  Platform (4 vCPUs, 8 GB); on Linux, `qnx/image/run.sh` uses KVM when present
+- **Toolchain:** `qcc` and `q++` (`gcc_ntox86_64`, GCC 12.2.0), mkqnximage and secpolcompile, on Ubuntu 22.04 or 24.04
+  (WSL works)
 
 ```sh
 source ~/qnx800/qnxsdp-env.sh
