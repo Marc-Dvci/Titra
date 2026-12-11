@@ -293,7 +293,7 @@ on Windows with `--ssh` and `--ssh-key`.
 | FiO2 never leaves the cot's limits or the blender driver's slew limit, whatever SpO2 does | [`control.c`](core/src/control.c), [`guard.c`](core/src/guard.c) | [`test_chain.py`](tests/test_chain.py) |
 | SpO2 lost: FiO2 held, alarm at once, fallback 30 s after the last valid sample | [`control.c`](core/src/control.c) | [`test_control.c`](core/tests/test_control.c), [`test_chain.py`](tests/test_chain.py) |
 | The fallback never sits below the backup FiO2 or the 5-minute baseline | [`control.c`](core/src/control.c) | [`test_control.c`](core/tests/test_control.c), [`test_chain.py`](tests/test_chain.py) |
-| Repeated or frozen oximeter data is untrusted and its commands leave the baseline | [`quality.c`](core/src/quality.c) | [`test_quality.c`](core/tests/test_quality.c), [`test_control.c`](core/tests/test_control.c) |
+| Repeated or frozen oximeter data is untrusted: the cot falls back at once, and the commands made on that data are left out of the baseline | [`quality.c`](core/src/quality.c) | [`test_quality.c`](core/tests/test_quality.c), [`test_control.c`](core/tests/test_control.c) |
 | A frozen reading moves FiO2 by at most 20 rate steps before it is distrusted | [`control.c`](core/src/control.c) | [`test_control.c`](core/tests/test_control.c) |
 | The blender driver refuses commands outside the limits, above the slew limit, or fallbacks below the backup | [`guard.c`](core/src/guard.c) | [`test_guard.c`](core/tests/test_guard.c) |
 | The bench and the C core read and write identical frames | [`frames.py`](bench/frames.py), [`frame.c`](core/src/frame.c) | [`test_frames.py`](tests/test_frames.py) |

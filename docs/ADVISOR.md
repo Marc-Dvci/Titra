@@ -1,7 +1,7 @@
 # The on-board advisor
 
 The advisor tells a night-shift nurse which cot to go to first, and writes the shift handover. It runs on the same QNX
-8.0 board as the oxygen controllers, with no network. NVIDIA Nemotron Labs Dory 1.0 4B, a looped language model, runs
+8.0 board as the oxygen controllers and needs no network. NVIDIA Nemotron Labs Dory 1.0 4B, a looped language model, runs
 beside the controllers as the resource manager `/dev/llm`. The kernel keeps it away from every blender.
 
 **The boundary, in one sentence:** C code computes every number and every flag and decides the order of the tiers; the
@@ -44,7 +44,7 @@ model is unavailable, late or refused, the page shows the flags in the rules' or
 | Guarantee | QNX mechanism | Code | Measured by |
 |---|---|---|---|
 | No path from the model or the advisor to a blender | Security types `llm_t` and `advisor_t`; `channel_connect` lists only what each needs | [`qnx/image/titra.secpol`](../qnx/image/titra.secpol), [`check_policy.py`](../qnx/image/check_policy.py) | F15, F16 |
-| The model cannot leave its partition: no socket, no spawn, no physical memory, no I/O privilege, no priority 30, no write to its weights, no 16 GB | The same type, user 300 after attaching, `RLIMIT_AS`, sealed read-only weights | [`llm.cpp`, `escape_attempts()`](../qnx/llm/llm.cpp) | F16 |
+| The model cannot leave its partition: no socket, no spawn, no physical memory, no I/O privilege, no priority 30, no write to its weights, no allocation past 16 GB | The same type, user 300 after attaching, `RLIMIT_AS`, sealed read-only weights | [`llm.cpp`, `escape_attempts()`](../qnx/llm/llm.cpp) | F16 |
 | Inference never competes with control | Controllers at priority 30 on CPU 0; inference at priority 5 on CPUs 1-3, a cluster declared at boot (`startup-x86 -c advice:0xe`); `procnto -P 22` caps everything without the priority ability | [`qnx/image/build.sh`](../qnx/image/build.sh), [`llm.cpp`](../qnx/llm/llm.cpp) | F13, F17 |
 | No client can lift inference | The channel is `_NTO_CHF_FIXED_PRIORITY`: a client at priority 20 leaves the receiving thread at 6 | [`llm.cpp`](../qnx/llm/llm.cpp) | F22 |
 | A dead model costs seconds, and a hung model is noticed | HAM restart from its own command line; the heartbeat is inference progress, not liveness | [`llm.cpp`, watchdog](../qnx/llm/llm.cpp) | F18, F19 |
@@ -54,7 +54,7 @@ model is unavailable, late or refused, the page shows the flags in the rules' or
 ## A looped model under deadlines
 
 Dory has 8 input layers, 20 recurrent layers and 8 output layers, and the recurrent block runs one to four times per
-token. That makes it an imprecise computation in the sense of Liu and Layland: the input block, one loop and the output
+token. That makes it an imprecise computation in the sense of J. W. S. Liu and colleagues (1991): the input block, one loop and the output
 block are mandatory, and each further loop is optional work the scheduler may drop.
 
 Two pure functions in [`core/src/loops.c`](../core/src/loops.c), tested on the host, turn this into real-time scheduling on the
@@ -170,7 +170,8 @@ Facts for a three-hour window take 62.9 µs on average and 841.6 µs at most; a 
 11.06 µs at most, over 1,000 rounds on the board at the advisor's priority.
 
 At boot, `llmstore` loads the weights into shared memory and checks their SHA-256 in about 30 s, and `llm` is ready about
-27 s later. After a restart it is ready in under a second (F18, F19).
+27 s later. A restart maps the weights already in shared memory: a killed model was back in 1.4 s, and a hung one,
+which HAM first has to detect, in 11.5 s (F18, F19).
 
 ### Containment
 
@@ -204,5 +205,3 @@ The model is not in the repository: NVIDIA Nemotron Labs Dory 1.0 4B, Q5_K_M GGU
 - A sentence from allowed words can still read awkwardly, and it can leave a flag out. The flags and the facts are always
   on the same row.
 - The model writes English only.
-- Under the Windows hypervisor, a boot occasionally hangs with the model's CPUs pinned and ssh silent (about one boot in
-  twelve here); booting again clears it.
