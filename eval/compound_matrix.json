@@ -1,0 +1,154 @@
+{
+ "description": "Compound fault cases: one cot fails while something else on the board is already wrong. Each case runs a primary fault from eval/fault_matrix.json's vocabulary on its cot, with its own budgets, while the faults under 'during' are in effect. Times are measured on the host clock from the moment the bench injects the primary fault. The page is the nurse station's own API (/api/cots and /api/advice), read from the host once a second.",
+ "missed_tick_s": 1.5,
+ "cots": 3,
+ "warmup_s": 360,
+ "page_poll_s": 1.0,
+ "cases": [
+  {
+   "id": "C1",
+   "title": "Cot 2's probe comes off while the model's process is hung",
+   "during": [
+    {
+     "fault": "stop_llm"
+    }
+   ],
+   "primary": {
+    "fault": "sensor_off",
+    "cot": 2,
+    "duration_s": 60,
+    "watch_cots": [
+     1,
+     3
+    ],
+    "expect": {
+     "alarm_within_s": 2,
+     "fio2_unchanged_while_holding": true,
+     "fallback_within_s": 32,
+     "missed_ticks_on_watched_cots": 0
+    }
+   },
+   "expect": {
+    "page_alarm_within_s": 5,
+    "page_fallback_within_s": 35,
+    "page_model_unavailable": true,
+    "model_resume_within_s": 20
+   }
+  },
+  {
+   "id": "C2",
+   "title": "Cot 2's probe comes off while the model generates flat out",
+   "during": [
+    {
+     "fault": "model_saturated",
+     "duration_s": 150
+    }
+   ],
+   "primary": {
+    "fault": "sensor_off",
+    "cot": 2,
+    "duration_s": 60,
+    "watch_cots": [
+     1,
+     3
+    ],
+    "expect": {
+     "alarm_within_s": 2,
+     "fio2_unchanged_while_holding": true,
+     "fallback_within_s": 32,
+     "missed_ticks_on_watched_cots": 0
+    }
+   },
+   "expect": {
+    "page_alarm_within_s": 5,
+    "page_fallback_within_s": 35,
+    "model_generated_tokens": 100
+   }
+  },
+  {
+   "id": "C3",
+   "title": "Cot 2's probe comes off while every core is busy at lower priority",
+   "during": [
+    {
+     "fault": "cpu_load",
+     "duration_s": 150
+    }
+   ],
+   "primary": {
+    "fault": "sensor_off",
+    "cot": 2,
+    "duration_s": 60,
+    "watch_cots": [
+     1,
+     2,
+     3
+    ],
+    "expect": {
+     "alarm_within_s": 2,
+     "fio2_unchanged_while_holding": true,
+     "fallback_within_s": 32,
+     "missed_ticks_on_watched_cots": 0
+    }
+   },
+   "expect": {
+    "page_alarm_within_s": 5,
+    "page_fallback_within_s": 35
+   }
+  },
+  {
+   "id": "C4",
+   "title": "Cot 2's controller is killed while cot 1's probe is off",
+   "during": [
+    {
+     "fault": "sensor_off",
+     "cot": 1,
+     "duration_s": 60
+    }
+   ],
+   "primary": {
+    "fault": "kill_titractl",
+    "cot": 2,
+    "watch_cots": [
+     3
+    ],
+    "expect": {
+     "resume_within_s": 10,
+     "no_step_at_resume": true,
+     "alarm_if_gap_over_s": 3,
+     "missed_ticks_on_watched_cots": 0
+    }
+   },
+   "expect": {
+    "other_cot_fallback_within_s": {
+     "1": 32
+    }
+   }
+  },
+  {
+   "id": "C5",
+   "title": "Cot 2's controller hangs while the model generates flat out",
+   "during": [
+    {
+     "fault": "model_saturated",
+     "duration_s": 150
+    }
+   ],
+   "primary": {
+    "fault": "stop_titractl",
+    "cot": 2,
+    "watch_cots": [
+     1,
+     3
+    ],
+    "expect": {
+     "alarm_within_s": 5,
+     "resume_within_s": 15,
+     "missed_ticks_on_watched_cots": 0
+    }
+   },
+   "expect": {
+    "model_generated_tokens": 100
+   }
+  }
+ ]
+}

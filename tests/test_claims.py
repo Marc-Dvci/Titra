@@ -55,6 +55,25 @@ def test_the_fault_table_on_the_page_is_the_results_file() -> None:
         assert line.endswith("| pass |"), case["id"]
 
 
+def test_every_compound_case_passed_in_the_committed_run() -> None:
+    compound = result("compound.json")
+    assert compound["passed"] == compound["total"] == len(compound["cases"]) == 5
+    assert all(c["pass"] and c["primary"]["pass"] for c in compound["cases"])
+    assert compound["types"] is True and "hardware acceleration" in compound["target"]
+    assert compound["unprompted_restarts"] == []
+
+
+def test_the_compound_table_on_the_page_is_the_results_file() -> None:
+    compound = result("compound.json")
+    claim = f"{compound['passed']} of {compound['total']}"
+    assert f"Compound faults on QNX: {claim} contained" in README
+    assert f"{claim} compound faults contained" in README
+    for case in compound["cases"]:
+        line = next(x for x in README.splitlines() if x.startswith(f"| {case['id']} | "))
+        assert fault_table.compound_measured(case) in line, case["id"]
+        assert line.endswith("| pass |"), case["id"]
+
+
 def test_the_faults_ran_on_the_target_the_page_names() -> None:
     assert "hardware acceleration" in result("faults.json")["target"]
     assert result("faults.json")["types"] is True

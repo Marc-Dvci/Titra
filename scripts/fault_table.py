@@ -1,6 +1,7 @@
-"""Prints the fault matrix results (eval/results/faults.json) as a Markdown table for the README.
+"""Prints the fault matrix results (eval/results/faults.json) or the compound cases (eval/results/compound.json) as a
+Markdown table for the README.
 
-python scripts/fault_table.py [eval/results/faults.json]
+python scripts/fault_table.py [eval/results/faults.json | eval/results/compound.json]
 """
 
 from __future__ import annotations
@@ -93,9 +94,107 @@ def measured(r: dict[str, object]) -> str:
     return ", ".join(parts)
 
 
+PRIMARY = {
+    "sensor_off": "Probe off",
+    "blender_link_cut": "Blender link cut",
+    "kill_titractl": "Controller killed",
+    "stop_titractl": "Controller hung",
+    "kill_spo2d": "Oximeter driver killed",
+}
+DURING = {
+    "stop_llm": "the model's process hung",
+    "kill_llm": "the model's process killed",
+    "cpu_load": "every core busy at lower priority",
+    "model_saturated": "the model generating flat out",
+    "sensor_off": "cot {cot}'s probe off",
+    "blender_link_cut": "cot {cot}'s blender link cut",
+}
+
+
+def during(case: dict[str, object]) -> str:
+    ctx = case["during"]
+    assert isinstance(ctx, list)
+    return " and ".join(DURING[c["fault"]].format(cot=c.get("cot")) for c in ctx)
+
+
+def compound_budget(case: dict[str, object]) -> str:
+    primary = case["primary"]
+    assert isinstance(primary, dict)
+    expect = case["expect"]
+    assert isinstance(expect, dict)
+    parts = [budget(primary["expect"])]
+    page = []
+    for key, label in (
+        ("page_alarm_within_s", "alarm"),
+        ("page_fallback_within_s", "fallback"),
+        ("page_link_down_within_s", "link down"),
+    ):
+        if key in expect:
+            page.append(f"{label} {expect[key]} s")
+    if expect.get("page_model_unavailable"):
+        page.append("model unavailable")
+    if page:
+        parts.append("page: " + ", ".join(page))
+    if "model_resume_within_s" in expect:
+        parts.append(f"model back {expect['model_resume_within_s']} s")
+    if "model_generated_tokens" in expect:
+        parts.append(f"model {expect['model_generated_tokens']} tokens")
+    for cot, limit in dict(expect.get("other_cot_fallback_within_s", {})).items():
+        parts.append(f"cot {cot} fallback {limit} s")
+    return "; ".join(parts)
+
+
+def compound_measured(r: dict[str, object]) -> str:
+    m = r["measured"]
+    assert isinstance(m, dict)
+    expect = r["expect"]
+    assert isinstance(expect, dict)
+    primary = r["primary"]
+    assert isinstance(primary, dict)
+    parts = [measured(primary)]
+    page = []
+    for key, label, budget_key in (
+        ("page_alarm_s", "alarm", "page_alarm_within_s"),
+        ("page_fallback_s", "fallback", "page_fallback_within_s"),
+        ("page_link_down_s", "link down", "page_link_down_within_s"),
+    ):
+        if key in m and budget_key in expect:
+            page.append(f"{label} {m[key]:.1f} s")
+    if "page_model_unavailable" in expect and m.get("page_model_unavailable"):
+        page.append("model unavailable")
+    if page:
+        parts.append("page: " + ", ".join(page))
+    if "model_resume_within_s" in expect and "model_resume_s" in m:
+        parts.append(f"model back {m['model_resume_s']:.1f} s")
+    if "model_generated_tokens" in expect and "model_generated_tokens" in m:
+        parts.append(f"model {m['model_generated_tokens']} tokens")
+    for cot in dict(expect.get("other_cot_fallback_within_s", {})):
+        got = dict(m.get("other_cots", {})).get(str(cot), {})
+        if "fallback_s" in got:
+            parts.append(f"cot {cot} fallback {got['fallback_s']:.1f} s")
+    return "; ".join(parts)
+
+
+def compound_table(data: dict[str, object]) -> None:
+    print("| ID | Cot 2 | While | Budget | Measured on the host clock | Result |")
+    print("|---|---|---|---|---|---|")
+    cases = data["cases"]
+    assert isinstance(cases, list)
+    for r in cases:
+        name = PRIMARY.get(r["primary"]["fault"], r["primary"]["fault"])
+        print(
+            f"| {r['id']} | {name} | {during(r)} | {compound_budget(r)} | {compound_measured(r)} | "
+            f"{'pass' if r['pass'] else 'fail'} |"
+        )
+    print(f"\n{data['passed']} of {data['total']} compound cases pass. Target: {data['target']}.")
+
+
 def main() -> None:
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "eval" / "results" / "faults.json"
     data = json.loads(path.read_text(encoding="utf-8"))
+    if "during" in data["cases"][0]:
+        compound_table(data)
+        return
     print("| ID | Fault | Budget | Measured on the host clock | Result |")
     print("|---|---|---|---|---|")
     for r in data["cases"]:

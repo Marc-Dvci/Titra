@@ -9,7 +9,8 @@ language model beside them that the kernel keeps away from every valve.**
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![QNX 8.0](https://img.shields.io/badge/QNX-8.0-1a73e8)](qnx/)
 [![Faults on QNX: 23 of 23 within budget](https://img.shields.io/badge/faults%20on%20QNX-23%20of%2023-188038)](#fault-matrix-on-qnx)
-[![Tests: 173 C and 297 Python](https://img.shields.io/badge/tests-173%20C%20%C2%B7%20297%20Python-188038)](#claims)
+[![Compound faults on QNX: 5 of 5 contained](https://img.shields.io/badge/compound%20faults-5%20of%205-188038)](#compound-faults-on-qnx)
+[![Tests: 173 C and 306 Python](https://img.shields.io/badge/tests-173%20C%20%C2%B7%20306%20Python-188038)](#claims)
 [![Bench coverage: 96%](https://img.shields.io/badge/bench%20coverage-96%25-188038)](pyproject.toml)
 
 [![The film on YouTube: cot 2's probe has come off and the nurse station shows its fallback applied, while cots 1 and
@@ -22,7 +23,7 @@ how preterm babies on CPAP receive their oxygen.
 
 | Track | Built with | Headline |
 |---|---|---|
-| Robotics & Medical | QNX SDP 8.0 (QEMU x86_64 with hardware acceleration), C11, llama.cpp, NVIDIA Nemotron Labs Dory 1.0 4B, Python | 23 of 23 injected faults within budget on QNX with the security policy enforced; 0 missed ticks while the model generates flat out for 10 minutes; 89.4% time in target against 64.8% for fixed FiO2 on held-out simulated babies |
+| Robotics & Medical | QNX SDP 8.0 (QEMU x86_64 with hardware acceleration), C11, llama.cpp, NVIDIA Nemotron Labs Dory 1.0 4B, Python | 23 of 23 injected faults within budget on QNX with the security policy enforced; 5 of 5 compound faults contained, a cot failing while the model hangs or runs flat out, every core is busy or a second cot fails; 0 missed ticks while the model generates flat out for 10 minutes; 89.4% time in target against 64.8% for fixed FiO2 on held-out simulated babies |
 
 [For judges](#for-judges) · [See it work](#see-it-work) · [The problem](#the-problem) · [How it works](#how-it-works) ·
 [QNX](#how-qnx-is-used) · [The AI](#the-ai-on-the-board) · [Results](#results) · [Run it](#run-it) · [Claims](#claims)
@@ -36,7 +37,7 @@ how preterm babies on CPAP receive their oxygen.
 
 | Criterion | Where it is answered | Code at the submitted tag |
 |---|---|---|
-| Technological implementation | [How QNX is used](#how-qnx-is-used), [fault matrix](#fault-matrix-on-qnx) | [resource manager](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/qnx/common/rm.c#L91-L116), [1 Hz pulse and devctl to both drivers](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/qnx/titractl/titractl.c#L189-L228), [HAM restarts](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/qnx/launch/titra-launch.c#L78-L90), [HAM heartbeat](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/qnx/titractl/titractl.c#L168-L178), [/dev/llm on a fixed-priority channel](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/qnx/llm/llm.cpp#L1034-L1036) |
+| Technological implementation | [How QNX is used](#how-qnx-is-used), [fault matrix](#fault-matrix-on-qnx), [compound faults](#compound-faults-on-qnx) | [resource manager](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/qnx/common/rm.c#L91-L116), [1 Hz pulse and devctl to both drivers](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/qnx/titractl/titractl.c#L189-L228), [HAM restarts](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/qnx/launch/titra-launch.c#L78-L90), [HAM heartbeat](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/qnx/titractl/titractl.c#L168-L178), [/dev/llm on a fixed-priority channel](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/qnx/llm/llm.cpp#L1034-L1036) |
 | Design | [See it work](#see-it-work), [the nurse station](#the-nurse-station), [safety layers](docs/SPEC.md#safety-layers), [example answer](examples/) | [control step](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/core/src/control.c#L153-L237), [station page](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/qnx/station/index.html), [validator](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/core/src/advice.c#L595-L634) |
 | Potential impact | [The problem](#the-problem), [closed-loop results](#closed-loop-on-simulated-preterm-babies) | [held-out results](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/eval/results/held_out.json), [fault results](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/eval/results/faults.json) |
 | Innovation & AI creativity | [The AI on the board](#the-ai-on-the-board), [advisor](docs/ADVISOR.md), [system card](docs/SYSTEM_CARD.md) | [loop count and earliest deadline per token](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/qnx/llm/llm.cpp#L388-L434), [the model's policy](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/qnx/image/titra.secpol#L86-L105), [the model's self-attack](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/qnx/llm/llm.cpp#L863-L994), [AVX2 kernels](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/qnx/llm/kernels/q5k_avx2.inc), [fault runner](https://github.com/Marc-Dvci/Titra/blob/v1.0.0/bench/live.py#L238-L398) |
@@ -210,6 +211,27 @@ During the fault run on QNX, the two cots left undisturbed kept 88.7% and 85.4% 
 Reproduce: boot the image ([On QNX 8.0](#on-qnx-80)), then run `python -m bench.live --types`. Results:
 [`eval/results/faults.json`](eval/results/faults.json).
 
+### Compound faults on QNX
+
+A cot fails while something else on the board is already wrong. Each case runs a fault from the matrix above on cot 2,
+with the same budgets, while the model's process is hung, the model generates flat out, every core is busy, or another
+cot is failing. The nurse station's own API (`/api/cots`, `/api/advice`) is read from the host once a second, so the
+page is checked against the cot, not only the cot against its budget.
+
+| ID | Cot 2 | While | Budget | Measured on the host clock | Result |
+|---|---|---|---|---|---|
+| C1 | Probe off | the model's process hung | alarm 2 s, fallback 32 s, 0 missed ticks; page: alarm 5 s, fallback 35 s, model unavailable; model back 20 s | alarm 0.7 s, fallback 29.7 s, 0 missed ticks; page: alarm 1.7 s, fallback 30.8 s, model unavailable; model back 11.4 s | pass |
+| C2 | Probe off | the model generating flat out | alarm 2 s, fallback 32 s, 0 missed ticks; page: alarm 5 s, fallback 35 s; model 100 tokens | alarm 0.9 s, fallback 29.9 s, 0 missed ticks; page: alarm 1.8 s, fallback 30.9 s; model 176 tokens | pass |
+| C3 | Probe off | every core busy at lower priority | alarm 2 s, fallback 32 s, 0 missed ticks; page: alarm 5 s, fallback 35 s | alarm 1.4 s, fallback 30.4 s, 0 missed ticks; page: alarm 2.5 s, fallback 31.6 s | pass |
+| C4 | Controller killed | cot 1's probe off | resume 10 s, no step, 0 missed ticks; cot 1 fallback 32 s | resume 0.7 s, step 0.00, 0 missed ticks; cot 1 fallback 29.5 s | pass |
+| C5 | Controller hung | the model generating flat out | alarm 5 s, resume 15 s, 0 missed ticks; model 100 tokens | alarm 3.0 s, resume 5.7 s, step 0.00, 0 missed ticks; model 171 tokens | pass |
+
+5 of 5 compound cases pass. Target: QNX 8.0 in QEMU with hardware acceleration, x86_64, 4 CPUs.
+
+Reproduce: boot the image, then run `python -m bench.compound --types`
+([`bench/compound.py`](bench/compound.py), cases in [`eval/compound_matrix.json`](eval/compound_matrix.json)). Results:
+[`eval/results/compound.json`](eval/results/compound.json).
+
 ### Closed loop on simulated preterm babies
 
 Four-hour runs, six scenario families, the same babies and oximeters for every controller. Time in target uses the
@@ -305,10 +327,11 @@ on Windows with `--ssh` and `--ssh-key`.
 | Every recorded answer gets the same verdict from the C validator today, and no model sentence holds a digit | [`model_eval.py`](bench/model_eval.py) | [`test_model_eval.py`](tests/test_model_eval.py), [`test_claims.py`](tests/test_claims.py) |
 | Earliest deadline first, and the largest loop count that meets the deadline | [`loops.c`](core/src/loops.c) | [`test_loops.c`](core/tests/test_loops.c) |
 | The weights' digest is checked with SHA-256 against published vectors | [`sha256.c`](core/src/sha256.c) | [`test_sha256.c`](core/tests/test_sha256.c) |
+| A cot that fails while the model is hung or flat out, every core is busy or a second cot fails reaches its safe state within the single-fault budgets, the other cots miss no tick, and the page shows it | [`compound.py`](bench/compound.py) | [`test_compound.py`](tests/test_compound.py), [`test_claims.py`](tests/test_claims.py) |
 | The figures on this page match the committed result files | [`eval/results/`](eval/results/) | [`test_claims.py`](tests/test_claims.py) |
 | The spec's figures match their published abstracts and the case set | [`reference.json`](eval/reference.json) | [`test_eval_cases.py`](tests/test_eval_cases.py) |
 
-Tests: `make -C core test` runs 173 C tests; `python -m pytest --cov` runs 297 Python tests (274 unit, 23
+Tests: `make -C core test` runs 173 C tests; `python -m pytest --cov` runs 306 Python tests (283 unit, 23
 integration) in a new random order each time, each within 30 seconds, with no network and no keys. Coverage of the C
 core by gcov: 94 to 100% of lines and 82 to 100% of branches per file (`make -C core coverage`). Coverage of the bench
 by coverage.py: 96% of lines and branches; the code that drives the QNX guest over ssh runs only against the guest and
